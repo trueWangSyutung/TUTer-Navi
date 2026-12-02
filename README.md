@@ -4,6 +4,10 @@
 
 基于 **Vue 3 + Vite** 开发的单页应用。
 
+**🌐 在线使用：[https://truewangsyutung.github.io/TUTer-Navi/](https://truewangsyutung.github.io/TUTer-Navi/)**
+
+推送到 `main` 分支后，GitHub Actions 会自动构建并发布到 GitHub Pages（`.github/workflows/deploy.yml`）。
+
 ## ✨ 功能
 
 - 🔍 **多引擎搜索**：必应 / 百度 / Google / 谷歌学术 / 中文维基百科，一键新标签页打开（搜索词已做 URL 编码；谷歌学术使用 `scholar.google.com`）
