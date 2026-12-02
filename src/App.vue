@@ -9,30 +9,65 @@
       <img class="logo" :src="asset('biglogo.png')" alt="天理导航" />
       <h1 class="title">天理导航 · TUTer-Navi</h1>
       <p class="subtitle">天津理工大学学生的搜索与校园入口</p>
+      <div class="status-row">
+        <span class="status-chip">🗓 {{ clockText }}</span>
+        <span v-if="weather" class="status-chip" :title="'天津 · 西青'">
+          {{ weatherIcon }} 天津 {{ weather.temp }}°C · {{ weather.text }}
+        </span>
+      </div>
     </header>
 
     <section class="card search-card">
-      <input
-        v-model="keyword"
-        class="input"
-        type="text"
-        placeholder="输入内容，选择下方引擎搜索（回车即搜）"
-        @keyup.enter="searchWith(lastEngine)"
-      />
+      <div class="search-row">
+        <input
+          ref="inputEl"
+          v-model="keyword"
+          class="input"
+          type="text"
+          placeholder="输入内容，回车用当前引擎搜索"
+          @keyup.enter="searchWith(lastEngine)"
+        />
+        <button class="search-btn" @click="searchWith(lastEngine)">🔍 搜索</button>
+      </div>
+
       <div class="engines">
         <button
           v-for="engine in engines"
           :key="engine.key"
           class="engine"
           :class="{ active: engine.key === lastEngine }"
-          :title="engine.name"
-          @click="searchWith(engine.key)"
+          :title="engine.name + '（点击选择为当前引擎 · 双击直接搜索）'"
+          @click="selectEngine(engine.key)"
+          @dblclick="searchWith(engine.key)"
         >
-          <img class="engine-logo" :src="engine.logo" :alt="engine.name" />
+          <img v-if="engine.logo" class="engine-logo" :src="engine.logo" :alt="engine.name" />
+          <span v-else class="engine-emoji">{{ engine.emoji }}</span>
           <span class="engine-name">{{ engine.name }}</span>
         </button>
       </div>
-      <p class="hint">提示：回车使用上次的引擎（当前：{{ lastEngineName }}）搜索</p>
+
+      <p class="hint">
+        当前引擎：<b>{{ lastEngineName }}</b>
+        ｜单击引擎切换 · 双击直接搜 · 回车即搜 · 按 <kbd>/</kbd> 快速聚焦输入框
+      </p>
+
+      <div v-if="history.length" class="history">
+        <div class="history-head">
+          <span class="card-title">🕘 搜索历史</span>
+          <button class="link-clear" @click="clearHistory">清空</button>
+        </div>
+        <div class="history-list">
+          <button
+            v-for="(h, i) in history"
+            :key="i"
+            class="history-chip"
+            :title="h.q + '（' + engineName(h.engine) + '）'"
+            @click="searchHistory(h)"
+          >
+            {{ h.q }}
+          </button>
+        </div>
+      </div>
     </section>
 
     <section class="card">
@@ -52,13 +87,13 @@
     <section class="card">
       <h2 class="card-title">⚠️ 注意</h2>
       <p class="notice-text">
-        Google 搜索、谷歌学术、中文维基百科需要科学上网；其余站点均可直连。
+        Google、谷歌学术、翻译、中文维基百科需要科学上网；百度系、知乎、B站等均可直连。
       </p>
     </section>
 
     <footer class="footer">
       <p>Copyright © 2023-2026 WangSyutung</p>
-      <p class="ver">天理导航 v1.2.0 · Vue 3</p>
+      <p class="ver">天理导航 v1.3.0 · Vue 3</p>
     </footer>
 
     <!-- 轻量 Toast -->
@@ -69,37 +104,55 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 const THEME_KEY = 'tut-navi-theme'
 const ENGINE_KEY = 'tut-navi-engine'
+const HISTORY_KEY = 'tut-navi-history'
 
-const keyword = ref('')
-const theme = ref('auto') // auto | light | dark
-const lastEngine = ref('bing')
-const toast = ref('')
-let toastTimer = null
-
-const engines = [
-  { key: 'bing', name: '必应', logo: assetUrl('logos/bing.jpg') },
-  { key: 'baidu', name: '百度', logo: assetUrl('logos/baidu.png') },
-  { key: 'google', name: 'Google', logo: assetUrl('logos/google.png') },
-  { key: 'scholar', name: '谷歌学术', logo: assetUrl('logos/xueshu.png') },
-  { key: 'wiki', name: '维基百科', logo: assetUrl('logos/wikipedia.png') }
-]
-
-// public 目录资源按 base 拼接（base: './' 时为相对路径，兼容 GitHub Pages 子路径部署）
+// ---------- 静态资源（base 感知，兼容 Pages 子路径） ----------
 function assetUrl(path) {
   return import.meta.env.BASE_URL + 'static/' + path
 }
 const asset = assetUrl
 
-const campusLinks = [
-  { name: '学校官网', url: 'https://www.tjut.edu.cn/' },
-  { name: '教务处', url: 'https://jw.tjut.edu.cn/' },
-  { name: '图书馆', url: 'https://lib.tjut.edu.cn/' },
-  { name: '校园邮箱', url: 'https://mail.tjut.edu.cn/' }
+// ---------- 引擎 ----------
+const engines = [
+  { key: 'bing', name: '必应', logo: assetUrl('logos/bing.jpg') },
+  { key: 'baidu', name: '百度', logo: assetUrl('logos/baidu.png') },
+  { key: 'google', name: 'Google', logo: assetUrl('logos/google.png') },
+  { key: 'scholar', name: '谷歌学术', logo: assetUrl('logos/xueshu.png') },
+  { key: 'wiki', name: '维基百科', logo: assetUrl('logos/wikipedia.png') },
+  { key: 'bxs', name: '百度学术', emoji: '🎓' },
+  { key: 'zhihu', name: '知乎', emoji: '💬' },
+  { key: 'bilibili', name: 'B站', emoji: '📺' },
+  { key: 'fanyi', name: '翻译', emoji: '🌐' }
 ]
+
+function buildSearchUrl(key, q) {
+  const text = encodeURIComponent(q)
+  switch (key) {
+    case 'baidu': return 'https://www.baidu.com/s?wd=' + text
+    case 'google': return 'https://www.google.com/search?q=' + text
+    case 'scholar': return 'https://scholar.google.com/scholar?q=' + text
+    case 'wiki': return 'https://zh.wikipedia.org/w/index.php?search=' + text
+    case 'bxs': return 'https://xueshu.baidu.com/s?wd=' + text
+    case 'zhihu': return 'https://www.zhihu.com/search?type=content&q=' + text
+    case 'bilibili': return 'https://search.bilibili.com/all?keyword=' + text
+    case 'fanyi': return 'https://translate.google.com/?sl=auto&tl=zh-CN&text=' + text + '&op=translate'
+    case 'bing':
+    default: return 'https://cn.bing.com/search?q=' + text
+  }
+}
+
+// ---------- 状态 ----------
+const keyword = ref('')
+const theme = ref('auto') // auto | light | dark
+const lastEngine = ref('bing')
+const history = ref([])
+const inputEl = ref(null)
+const toast = ref('')
+let toastTimer = null
 
 const lastEngineName = computed(
   () => engines.find(e => e.key === lastEngine.value)?.name ?? '-'
@@ -122,6 +175,7 @@ function showToast(msg) {
   toastTimer = setTimeout(() => (toast.value = ''), 1600)
 }
 
+// ---------- 主题 ----------
 function applyTheme() {
   const html = document.documentElement
   if (theme.value === 'auto') html.removeAttribute('data-theme')
@@ -138,20 +192,88 @@ function cycleTheme() {
   showToast({ auto: '跟随系统', light: '浅色模式', dark: '深色模式' }[theme.value])
 }
 
-function buildSearchUrl(key, q) {
-  const text = encodeURIComponent(q)
-  switch (key) {
-    case 'baidu': return 'https://www.baidu.com/s?wd=' + text
-    case 'google': return 'https://www.google.com/search?q=' + text
-    case 'scholar': return 'https://scholar.google.com/scholar?q=' + text
-    case 'wiki': return 'https://zh.wikipedia.org/w/index.php?search=' + text
-    case 'bing':
-    default: return 'https://cn.bing.com/search?q=' + text
-  }
+// ---------- 时钟 ----------
+const now = ref(new Date())
+let clockTimer = null
+const clockText = computed(() => {
+  const d = now.value
+  const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()]
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getMonth() + 1}月${d.getDate()}日 周${week} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+})
+
+// ---------- 天气（open-meteo 免密钥，天津·西青） ----------
+const weather = ref(null)
+const WMO = code => ({
+  0: ['晴', '☀️'], 1: ['晴间多云', '🌤'], 2: ['多云', '⛅️'], 3: ['阴', '☁️'],
+  45: ['雾', '🌫'], 48: ['雾凇', '🌫'],
+  51: ['毛毛雨', '🌦'], 53: ['毛毛雨', '🌦'], 55: ['毛毛雨', '🌦'],
+  61: ['小雨', '🌧'], 63: ['中雨', '🌧'], 65: ['大雨', '🌧'],
+  66: ['冻雨', '🌧'], 67: ['冻雨', '🌧'],
+  71: ['小雪', '🌨'], 73: ['中雪', '🌨'], 75: ['大雪', '🌨'], 77: ['雪粒', '🌨'],
+  80: ['阵雨', '🌦'], 81: ['阵雨', '🌦'], 82: ['强阵雨', '⛈'],
+  85: ['阵雪', '🌨'], 86: ['阵雪', '🌨'],
+  95: ['雷雨', '⛈'], 96: ['雷雨伴冰雹', '⛈'], 99: ['雷雨伴冰雹', '⛈']
+}[code])
+
+async function loadWeather() {
+  try {
+    const r = await fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=39.07&longitude=117.11' +
+      '&current=temperature_2m,weather_code&timezone=Asia%2FShanghai'
+    )
+    const d = await r.json()
+    const c = d?.current
+    if (!c) return
+    const w = WMO(c.weather_code) || ['—', '🌡']
+    weather.value = { temp: Math.round(c.temperature_2m), text: w[0], icon: w[1] }
+  } catch { /* 网络异常时静默隐藏 */ }
 }
 
+// ---------- 历史 ----------
+function loadHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
+    if (Array.isArray(raw)) history.value = raw.slice(0, 8)
+  } catch { /* ignore */ }
+}
+
+function pushHistory(q, engine) {
+  const next = [{ q, engine }, ...history.value.filter(h => h.q !== q)].slice(0, 8)
+  history.value = next
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+  } catch { /* ignore */ }
+}
+
+function clearHistory() {
+  history.value = []
+  try {
+    localStorage.removeItem(HISTORY_KEY)
+  } catch { /* ignore */ }
+  showToast('搜索历史已清空')
+}
+
+function engineName(key) {
+  return engines.find(e => e.key === key)?.name ?? '-'
+}
+
+function searchHistory(h) {
+  keyword.value = h.q
+  searchWith(h.engine)
+}
+
+// ---------- 搜索 ----------
 function openUrl(url) {
   window.open(url, '_blank', 'noopener')
+}
+
+function selectEngine(key) {
+  lastEngine.value = key
+  try {
+    localStorage.setItem(ENGINE_KEY, key)
+  } catch { /* ignore */ }
+  showToast('当前引擎：' + engineName(key))
 }
 
 function searchWith(engineKey) {
@@ -164,9 +286,19 @@ function searchWith(engineKey) {
   try {
     localStorage.setItem(ENGINE_KEY, engineKey)
   } catch { /* ignore */ }
+  pushHistory(q, engineKey)
   openUrl(buildSearchUrl(engineKey, q))
 }
 
+// ---------- 快捷键 "/" 聚焦 ----------
+function onKeydown(e) {
+  if (e.key === '/' && document.activeElement !== inputEl.value) {
+    e.preventDefault()
+    inputEl.value?.focus()
+  }
+}
+
+// ---------- 初始化 ----------
 onMounted(() => {
   try {
     const t = localStorage.getItem(THEME_KEY)
@@ -175,7 +307,25 @@ onMounted(() => {
     if (engines.some(x => x.key === e)) lastEngine.value = e
   } catch { /* ignore */ }
   applyTheme()
+  loadHistory()
+  loadWeather()
+  clockTimer = setInterval(() => (now.value = new Date()), 30000)
+  window.addEventListener('keydown', onKeydown)
 })
+
+onUnmounted(() => {
+  clearInterval(clockTimer)
+  window.removeEventListener('keydown', onKeydown)
+})
+
+// ---------- 校园直达 ----------
+const campusLinks = [
+  { name: '学校官网', url: 'https://www.tjut.edu.cn/' },
+  { name: '教务处', url: 'https://jw.tjut.edu.cn/' },
+  { name: '图书馆', url: 'https://lib.tjut.edu.cn/' },
+  { name: '校园邮箱', url: 'https://mail.tjut.edu.cn/' },
+  { name: '招生网', url: 'https://zsb.tjut.edu.cn/' }
+]
 </script>
 
 <style scoped>
@@ -217,8 +367,8 @@ onMounted(() => {
   margin-bottom: 28px;
 }
 .logo {
-  width: 180px;
-  height: 180px;
+  width: 160px;
+  height: 160px;
   border-radius: 32px;
   margin-bottom: 12px;
 }
@@ -231,6 +381,21 @@ onMounted(() => {
   margin-top: 6px;
   font-size: 13px;
   color: var(--muted);
+}
+.status-row {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.status-chip {
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
 /* ---------- 卡片 ---------- */
@@ -247,12 +412,16 @@ onMounted(() => {
   font-size: 15px;
   font-weight: 700;
   color: var(--text);
-  margin-bottom: 12px;
 }
 
 /* ---------- 搜索 ---------- */
+.search-row {
+  display: flex;
+  gap: 10px;
+}
 .input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 52px;
   padding: 0 18px;
   font-size: 17px;
@@ -267,16 +436,32 @@ onMounted(() => {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
+.search-btn {
+  height: 52px;
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 26px;
+  white-space: nowrap;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.search-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
 .engines {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   margin-top: 18px;
 }
 .engine {
-  width: 104px;
-  height: 64px;
+  width: 96px;
+  height: 62px;
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -299,9 +484,13 @@ onMounted(() => {
   background: var(--accent-soft);
 }
 .engine-logo {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
+}
+.engine-emoji {
+  font-size: 20px;
+  line-height: 1;
 }
 .engine-name {
   font-size: 12px;
@@ -312,6 +501,64 @@ onMounted(() => {
   font-size: 12px;
   color: var(--muted);
   text-align: center;
+}
+.hint b {
+  color: var(--text);
+}
+kbd {
+  padding: 1px 7px;
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- 搜索历史 ---------- */
+.history {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.link-clear {
+  font-size: 12px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+}
+.link-clear:hover {
+  color: var(--accent);
+}
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.history-chip {
+  max-width: 220px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.history-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* ---------- 校园直达 ---------- */
@@ -387,14 +634,17 @@ onMounted(() => {
     padding-top: 56px;
   }
   .logo {
-    width: 132px;
-    height: 132px;
+    width: 120px;
+    height: 120px;
   }
   .title {
     font-size: 22px;
   }
   .engine {
-    width: 92px;
+    width: 88px;
+  }
+  .search-btn {
+    padding: 0 16px;
   }
 }
 </style>
