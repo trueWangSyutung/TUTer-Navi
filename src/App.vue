@@ -131,8 +131,8 @@
         <template #header-extra>
           <span class="card-desc">主流 AI 工具直达</span>
         </template>
-        <n-grid :x-gap="12" :y-gap="12" cols="1 s:2 m:3" item-responsive>
-          <n-gi v-for="tool in aiTools" :key="tool.name" span="1">
+        <n-grid :x-gap="12" :y-gap="12" cols="1 s:2 m:3">
+          <n-gi v-for="tool in aiTools" :key="tool.name">
             <n-button
               class="ai-tool"
               size="large"
@@ -712,6 +712,11 @@ kbd {
   height: auto;
   padding: 12px;
   white-space: normal;
+}
+.ai-tool :deep(.n-button__content) {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
 }
 .ai-tool-inner {
   display: flex;
