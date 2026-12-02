@@ -1,9 +1,9 @@
 # 构建产物
-unpackage/dist/
+dist/
+unpackage/
 
 # 依赖
 node_modules/
-package-lock.json
 
 # 编辑器 / 系统
 .DS_Store

@@ -1,0 +1,75 @@
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1f2329;
+  --muted: #8a919f;
+  --border: #e6e9f0;
+  --accent: #2f6bff;
+  --accent-soft: rgba(47, 107, 255, 0.10);
+  --shadow: 0 8px 28px rgba(31, 35, 41, 0.08);
+}
+
+/* 手动浅色（系统为深色时强制浅色） */
+:root[data-theme="light"] {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1f2329;
+  --muted: #8a919f;
+  --border: #e6e9f0;
+  --accent: #2f6bff;
+  --accent-soft: rgba(47, 107, 255, 0.10);
+  --shadow: 0 8px 28px rgba(31, 35, 41, 0.08);
+}
+
+/* 跟随系统深色 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --bg: #121417;
+    --card: #1c1f24;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --border: #2e3238;
+    --accent: #6ea8ff;
+    --accent-soft: rgba(110, 168, 255, 0.14);
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* 手动深色（系统为浅色时强制深色） */
+:root[data-theme="dark"] {
+  --bg: #121417;
+  --card: #1c1f24;
+  --text: #e8eaed;
+  --muted: #9aa0a6;
+  --border: #2e3238;
+  --accent: #6ea8ff;
+  --accent-soft: rgba(110, 168, 255, 0.14);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "MiSans", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input {
+  font-family: inherit;
+}
