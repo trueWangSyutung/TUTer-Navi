@@ -1,5 +1,12 @@
 <template>
   <div id="app">
+    <!-- 极光背景装饰 -->
+    <div class="bg-decor" aria-hidden="true">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+    </div>
+
     <!-- 主题切换：跟随系统 → 浅色 → 深色 循环 -->
     <button class="theme-toggle" :title="themeTitle" @click="cycleTheme">
       <span class="theme-icon">{{ themeIcon }}</span>
@@ -8,16 +15,17 @@
     <header class="hero">
       <img class="logo" :src="asset('biglogo.png')" alt="天理导航" />
       <h1 class="title">天理导航 · TUTer-Navi</h1>
-      <p class="subtitle">天津理工大学学生的搜索与校园入口</p>
+      <p class="subtitle">天津理工大学学生的搜索 · 校园 · AI 入口</p>
       <div class="status-row">
         <span class="status-chip">🗓 {{ clockText }}</span>
-        <span v-if="weather" class="status-chip" :title="'天津 · 西青'">
-          {{ weatherIcon }} 天津 {{ weather.temp }}°C · {{ weather.text }}
+        <span v-if="weather" class="status-chip" title="天津 · 西青">
+          {{ weather.icon }} 天津 {{ weather.temp }}°C · {{ weather.text }}
         </span>
       </div>
     </header>
 
-    <section class="card search-card">
+    <!-- 搜索 -->
+    <section class="card">
       <div class="search-row">
         <input
           ref="inputEl"
@@ -48,7 +56,7 @@
 
       <p class="hint">
         当前引擎：<b>{{ lastEngineName }}</b>
-        ｜单击引擎切换 · 双击直接搜 · 回车即搜 · 按 <kbd>/</kbd> 快速聚焦输入框
+        ｜单击切换 · 双击直搜 · 回车即搜 · 按 <kbd>/</kbd> 聚焦
       </p>
 
       <div v-if="history.length" class="history">
@@ -70,6 +78,49 @@
       </div>
     </section>
 
+    <!-- 一键问 AI -->
+    <section class="card">
+      <h2 class="card-title">🤖 一键问 AI</h2>
+      <p class="card-desc">在上方输入问题，点击 AI 直达提问界面（不支持携带问题的会打开其首页）</p>
+      <div class="ai-ask-row">
+        <button
+          v-for="ai in aiAsks"
+          :key="ai.key"
+          class="ai-chip"
+          :title="ai.name"
+          @click="askAi(ai)"
+        >
+          <span class="ai-emoji">{{ ai.emoji }}</span>
+          <span class="ai-name">{{ ai.name }}</span>
+          <span class="tag" :class="ai.global ? 'warn' : 'ok'">{{ ai.global ? '梯子' : '直连' }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- AI 工具导航 -->
+    <section class="card">
+      <h2 class="card-title">🧭 AI 工具导航</h2>
+      <div class="ai-grid">
+        <button
+          v-for="tool in aiTools"
+          :key="tool.name"
+          class="ai-tool"
+          :title="tool.desc"
+          @click="openUrl(tool.url)"
+        >
+          <span class="ai-tool-emoji">{{ tool.emoji }}</span>
+          <span class="ai-tool-body">
+            <span class="ai-tool-name">
+              {{ tool.name }}
+              <span class="tag" :class="tool.global ? 'warn' : 'ok'">{{ tool.global ? '梯子' : '直连' }}</span>
+            </span>
+            <span class="ai-tool-desc">{{ tool.desc }}</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 校园直达 -->
     <section class="card">
       <h2 class="card-title">🏫 校园直达</h2>
       <div class="links">
@@ -84,16 +135,9 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2 class="card-title">⚠️ 注意</h2>
-      <p class="notice-text">
-        Google、谷歌学术、翻译、中文维基百科需要科学上网；百度系、知乎、B站等均可直连。
-      </p>
-    </section>
-
     <footer class="footer">
       <p>Copyright © 2023-2026 WangSyutung</p>
-      <p class="ver">天理导航 v1.3.0 · Vue 3</p>
+      <p class="ver">天理导航 v1.4.0 · Vue 3</p>
     </footer>
 
     <!-- 轻量 Toast -->
@@ -144,6 +188,53 @@ function buildSearchUrl(key, q) {
     default: return 'https://cn.bing.com/search?q=' + text
   }
 }
+
+// ---------- 一键问 AI ----------
+const aiAsks = [
+  { key: 'chatgpt', name: 'ChatGPT', emoji: '🤖', global: true, home: 'https://chatgpt.com/', qUrl: 'https://chatgpt.com/?q=' },
+  { key: 'perplexity', name: 'Perplexity', emoji: '🔎', global: true, home: 'https://www.perplexity.ai/', qUrl: 'https://www.perplexity.ai/search?q=' },
+  { key: 'copilot', name: 'Copilot', emoji: '💠', global: false, home: 'https://copilot.microsoft.com/', qUrl: 'https://copilot.microsoft.com/?q=' },
+  { key: 'metaso', name: '秘塔AI', emoji: '🎯', global: false, home: 'https://metaso.cn/', qUrl: 'https://metaso.cn/?q=' },
+  { key: 'deepseek', name: 'DeepSeek', emoji: '🐋', global: false, home: 'https://chat.deepseek.com/' },
+  { key: 'kimi', name: 'Kimi', emoji: '🌙', global: false, home: 'https://kimi.moonshot.cn/' }
+]
+
+function askAi(ai) {
+  const q = keyword.value.trim()
+  if (q && ai.qUrl) {
+    openUrl(ai.qUrl + encodeURIComponent(q))
+  } else {
+    if (q) showToast(ai.name + '不支持带问题直达，已打开首页')
+    openUrl(ai.home)
+  }
+}
+
+// ---------- AI 工具导航 ----------
+const aiTools = [
+  { name: 'ChatGPT', emoji: '🤖', desc: 'OpenAI 对话助手', global: true, url: 'https://chatgpt.com/' },
+  { name: 'Claude', emoji: '🧡', desc: '长文写作与代码', global: true, url: 'https://claude.ai/' },
+  { name: 'Gemini', emoji: '✨', desc: 'Google 多模态', global: true, url: 'https://gemini.google.com/' },
+  { name: 'DeepSeek', emoji: '🐋', desc: '国产推理强者', global: false, url: 'https://chat.deepseek.com/' },
+  { name: 'Kimi', emoji: '🌙', desc: '超长上下文阅读', global: false, url: 'https://kimi.moonshot.cn/' },
+  { name: '豆包', emoji: '🥟', desc: '字节全能助手', global: false, url: 'https://www.doubao.com/' },
+  { name: '通义千问', emoji: '🔮', desc: '阿里通义家族', global: false, url: 'https://tongyi.aliyun.com/' },
+  { name: '文心一言', emoji: '📕', desc: '百度文心大模型', global: false, url: 'https://yiyan.baidu.com/' },
+  { name: 'Perplexity', emoji: '🔎', desc: 'AI 搜索引擎', global: true, url: 'https://www.perplexity.ai/' },
+  { name: '秘塔AI搜索', emoji: '🎯', desc: '无广告中文 AI 搜索', global: false, url: 'https://metaso.cn/' },
+  { name: '即梦 AI', emoji: '🎨', desc: '字节 AI 绘图', global: false, url: 'https://jimeng.jianying.com/' },
+  { name: 'Midjourney', emoji: '🖌', desc: '顶级 AI 绘画', global: true, url: 'https://www.midjourney.com/' },
+  { name: 'Hugging Face', emoji: '🤗', desc: '开源模型社区', global: true, url: 'https://huggingface.co/' },
+  { name: 'GitHub Copilot', emoji: '👨‍💻', desc: '代码补全助手', global: false, url: 'https://github.com/features/copilot' }
+]
+
+// ---------- 校园直达 ----------
+const campusLinks = [
+  { name: '学校官网', url: 'https://www.tjut.edu.cn/' },
+  { name: '教务处', url: 'https://jw.tjut.edu.cn/' },
+  { name: '图书馆', url: 'https://lib.tjut.edu.cn/' },
+  { name: '校园邮箱', url: 'https://mail.tjut.edu.cn/' },
+  { name: '招生网', url: 'https://zsb.tjut.edu.cn/' }
+]
 
 // ---------- 状态 ----------
 const keyword = ref('')
@@ -317,22 +408,50 @@ onUnmounted(() => {
   clearInterval(clockTimer)
   window.removeEventListener('keydown', onKeydown)
 })
-
-// ---------- 校园直达 ----------
-const campusLinks = [
-  { name: '学校官网', url: 'https://www.tjut.edu.cn/' },
-  { name: '教务处', url: 'https://jw.tjut.edu.cn/' },
-  { name: '图书馆', url: 'https://lib.tjut.edu.cn/' },
-  { name: '校园邮箱', url: 'https://mail.tjut.edu.cn/' },
-  { name: '招生网', url: 'https://zsb.tjut.edu.cn/' }
-]
 </script>
 
 <style scoped>
+/* ---------- 极光背景 ---------- */
+.bg-decor {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: var(--blob-opacity, 0.3);
+  transition: opacity 0.3s ease;
+}
+.b1 {
+  width: 480px;
+  height: 480px;
+  background: #7aa2ff;
+  top: -160px;
+  left: -120px;
+}
+.b2 {
+  width: 420px;
+  height: 420px;
+  background: #ff9fb2;
+  top: -80px;
+  right: -140px;
+}
+.b3 {
+  width: 460px;
+  height: 460px;
+  background: #7ce3c8;
+  bottom: -180px;
+  left: 28%;
+}
+
 #app {
   margin: 0 auto;
   padding: 72px 16px 40px;
-  max-width: 720px;
+  max-width: 760px;
   display: flex;
   flex-direction: column;
 }
@@ -365,25 +484,31 @@ const campusLinks = [
   flex-direction: column;
   align-items: center;
   margin-bottom: 28px;
+  text-align: center;
 }
 .logo {
-  width: 160px;
-  height: 160px;
-  border-radius: 32px;
-  margin-bottom: 12px;
+  width: 150px;
+  height: 150px;
+  border-radius: 30px;
+  margin-bottom: 14px;
+  filter: drop-shadow(0 10px 24px rgba(31, 35, 41, 0.18));
 }
 .title {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--text);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  background: linear-gradient(92deg, var(--accent) 0%, #9a5cff 45%, #ff5c8a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .subtitle {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13px;
   color: var(--muted);
 }
 .status-row {
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -392,26 +517,37 @@ const campusLinks = [
 .status-chip {
   padding: 6px 14px;
   font-size: 12px;
-  color: var(--muted);
-  background: var(--card);
+  color: var(--text);
+  background: var(--glass);
   border: 1px solid var(--border);
   border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 /* ---------- 卡片 ---------- */
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: 20px;
   box-shadow: var(--shadow);
   padding: 22px;
   margin-bottom: 18px;
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-1px);
 }
 .card-title {
   font-size: 15px;
   font-weight: 700;
   color: var(--text);
+}
+.card-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
 }
 
 /* ---------- 搜索 ---------- */
@@ -442,7 +578,7 @@ const campusLinks = [
   font-size: 15px;
   font-weight: 600;
   color: #fff;
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), #7a5cff);
   border: none;
   border-radius: 26px;
   white-space: nowrap;
@@ -561,6 +697,108 @@ kbd {
   color: var(--accent);
 }
 
+/* ---------- 一键问 AI ---------- */
+.ai-ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ai-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 6px 16px var(--accent-soft);
+}
+.ai-emoji {
+  font-size: 16px;
+  line-height: 1;
+}
+.ai-name {
+  font-weight: 600;
+}
+
+/* ---------- 直连 / 梯子 标签 ---------- */
+.tag {
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 999px;
+  line-height: 1.6;
+}
+.tag.ok {
+  color: #0a8f5b;
+  background: rgba(16, 185, 129, 0.12);
+}
+.tag.warn {
+  color: #c26a00;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+/* ---------- AI 工具导航 ---------- */
+.ai-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+@media screen and (min-width: 640px) {
+  .ai-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.ai-tool {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  text-align: left;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ai-tool:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 10px 24px var(--accent-soft);
+}
+.ai-tool-emoji {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.ai-tool-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ai-tool-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ai-tool-desc {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- 校园直达 ---------- */
 .links {
   display: flex;
@@ -580,13 +818,6 @@ kbd {
 .link-chip:hover {
   transform: translateY(-1px);
   opacity: 0.85;
-}
-
-/* ---------- 注意 ---------- */
-.notice-text {
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.7;
 }
 
 /* ---------- 页脚 ---------- */
@@ -634,8 +865,8 @@ kbd {
     padding-top: 56px;
   }
   .logo {
-    width: 120px;
-    height: 120px;
+    width: 110px;
+    height: 110px;
   }
   .title {
     font-size: 22px;
@@ -645,6 +876,9 @@ kbd {
   }
   .search-btn {
     padding: 0 16px;
+  }
+  .ai-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>
