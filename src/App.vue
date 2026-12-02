@@ -6,7 +6,7 @@
     </button>
 
     <header class="hero">
-      <img class="logo" src="/static/biglogo.png" alt="天理导航" />
+      <img class="logo" :src="asset('biglogo.png')" alt="天理导航" />
       <h1 class="title">天理导航 · TUTer-Navi</h1>
       <p class="subtitle">天津理工大学学生的搜索与校园入口</p>
     </header>
@@ -81,12 +81,18 @@ const toast = ref('')
 let toastTimer = null
 
 const engines = [
-  { key: 'bing', name: '必应', logo: '/static/logos/bing.jpg' },
-  { key: 'baidu', name: '百度', logo: '/static/logos/baidu.png' },
-  { key: 'google', name: 'Google', logo: '/static/logos/google.png' },
-  { key: 'scholar', name: '谷歌学术', logo: '/static/logos/xueshu.png' },
-  { key: 'wiki', name: '维基百科', logo: '/static/logos/wikipedia.png' }
+  { key: 'bing', name: '必应', logo: assetUrl('logos/bing.jpg') },
+  { key: 'baidu', name: '百度', logo: assetUrl('logos/baidu.png') },
+  { key: 'google', name: 'Google', logo: assetUrl('logos/google.png') },
+  { key: 'scholar', name: '谷歌学术', logo: assetUrl('logos/xueshu.png') },
+  { key: 'wiki', name: '维基百科', logo: assetUrl('logos/wikipedia.png') }
 ]
+
+// public 目录资源按 base 拼接（base: './' 时为相对路径，兼容 GitHub Pages 子路径部署）
+function assetUrl(path) {
+  return import.meta.env.BASE_URL + 'static/' + path
+}
+const asset = assetUrl
 
 const campusLinks = [
   { name: '学校官网', url: 'https://www.tjut.edu.cn/' },
