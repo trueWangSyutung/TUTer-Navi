@@ -131,7 +131,7 @@
         <template #header-extra>
           <span class="card-desc">主流 AI 工具直达</span>
         </template>
-        <n-grid :x-gap="12" :y-gap="12" cols="1 s:2 m:3">
+        <n-grid :x-gap="12" :y-gap="12" cols="1 s:2 m:3" responsive="screen">
           <n-gi v-for="tool in aiTools" :key="tool.name">
             <n-button
               class="ai-tool"
