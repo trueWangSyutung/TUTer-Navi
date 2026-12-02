@@ -1,154 +1,201 @@
 <template>
-  <div id="app">
-    <!-- 极光背景装饰 -->
-    <div class="bg-decor" aria-hidden="true">
-      <span class="blob b1"></span>
-      <span class="blob b2"></span>
-      <span class="blob b3"></span>
-    </div>
-
-    <!-- 主题切换：跟随系统 → 浅色 → 深色 循环 -->
-    <button class="theme-toggle" :title="themeTitle" @click="cycleTheme">
-      <span class="theme-icon">{{ themeIcon }}</span>
-    </button>
-
-    <header class="hero">
-      <img class="logo" :src="asset('biglogo.png')" alt="天理导航" />
-      <h1 class="title">天理导航 · TUTer-Navi</h1>
-      <p class="subtitle">天津理工大学学生的搜索 · 校园 · AI 入口</p>
-      <div class="status-row">
-        <span class="status-chip">🗓 {{ clockText }}</span>
-        <span v-if="weather" class="status-chip" title="天津 · 西青">
-          {{ weather.icon }} 天津 {{ weather.temp }}°C · {{ weather.text }}
-        </span>
-      </div>
-    </header>
-
-    <!-- 搜索 -->
-    <section class="card">
-      <div class="search-row">
-        <input
-          ref="inputEl"
-          v-model="keyword"
-          class="input"
-          type="text"
-          placeholder="输入内容，回车用当前引擎搜索"
-          @keyup.enter="searchWith(lastEngine)"
-        />
-        <button class="search-btn" @click="searchWith(lastEngine)">🔍 搜索</button>
+  <n-config-provider
+    :theme="isDark ? darkTheme : null"
+    :theme-overrides="themeOverrides"
+    inline-theme-disabled
+  >
+    <n-back-top :right="24" :bottom="72" :visibility-height="300" />
+    <div id="app">
+      <!-- 极光背景装饰 -->
+      <div class="bg-decor" aria-hidden="true">
+        <span class="blob b1"></span>
+        <span class="blob b2"></span>
+        <span class="blob b3"></span>
       </div>
 
-      <div class="engines">
-        <button
-          v-for="engine in engines"
-          :key="engine.key"
-          class="engine"
-          :class="{ active: engine.key === lastEngine }"
-          :title="engine.name + '（点击选择为当前引擎 · 双击直接搜索）'"
-          @click="selectEngine(engine.key)"
-          @dblclick="searchWith(engine.key)"
-        >
-          <img v-if="engine.logo" class="engine-logo" :src="engine.logo" :alt="engine.name" />
-          <span v-else class="engine-emoji">{{ engine.emoji }}</span>
-          <span class="engine-name">{{ engine.name }}</span>
-        </button>
-      </div>
+      <!-- 主题切换：跟随系统 → 浅色 → 深色 循环 -->
+      <n-button
+        class="theme-toggle"
+        circle
+        quaternary
+        :title="themeTitle"
+        @click="cycleTheme"
+      >
+        <span class="theme-icon">{{ themeIcon }}</span>
+      </n-button>
 
-      <p class="hint">
-        当前引擎：<b>{{ lastEngineName }}</b>
-        ｜单击切换 · 双击直搜 · 回车即搜 · 按 <kbd>/</kbd> 聚焦
-      </p>
-
-      <div v-if="history.length" class="history">
-        <div class="history-head">
-          <span class="card-title">🕘 搜索历史</span>
-          <button class="link-clear" @click="clearHistory">清空</button>
-        </div>
-        <div class="history-list">
-          <button
-            v-for="(h, i) in history"
-            :key="i"
-            class="history-chip"
-            :title="h.q + '（' + engineName(h.engine) + '）'"
-            @click="searchHistory(h)"
-          >
-            {{ h.q }}
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 一键问 AI -->
-    <section class="card">
-      <h2 class="card-title">🤖 一键问 AI</h2>
-      <p class="card-desc">在上方输入问题，点击 AI 直达提问界面（不支持携带问题的会打开其首页）</p>
-      <div class="ai-ask-row">
-        <button
-          v-for="ai in aiAsks"
-          :key="ai.key"
-          class="ai-chip"
-          :title="ai.name"
-          @click="askAi(ai)"
-        >
-          <span class="ai-emoji">{{ ai.emoji }}</span>
-          <span class="ai-name">{{ ai.name }}</span>
-          <span class="tag" :class="ai.global ? 'warn' : 'ok'">{{ ai.global ? '梯子' : '直连' }}</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- AI 工具导航 -->
-    <section class="card">
-      <h2 class="card-title">🧭 AI 工具导航</h2>
-      <div class="ai-grid">
-        <button
-          v-for="tool in aiTools"
-          :key="tool.name"
-          class="ai-tool"
-          :title="tool.desc"
-          @click="openUrl(tool.url)"
-        >
-          <span class="ai-tool-emoji">{{ tool.emoji }}</span>
-          <span class="ai-tool-body">
-            <span class="ai-tool-name">
-              {{ tool.name }}
-              <span class="tag" :class="tool.global ? 'warn' : 'ok'">{{ tool.global ? '梯子' : '直连' }}</span>
-            </span>
-            <span class="ai-tool-desc">{{ tool.desc }}</span>
+      <header class="hero">
+        <img class="logo" :src="asset('biglogo.png')" alt="天理导航" />
+        <h1 class="title">天理导航 · TUTer-Navi</h1>
+        <p class="subtitle">天津理工大学学生的搜索 · 校园 · AI 入口</p>
+        <div class="status-row">
+          <span class="status-chip">🗓 {{ clockText }}</span>
+          <span v-if="weather" class="status-chip" title="天津 · 西青">
+            {{ weather.icon }} 天津 {{ weather.temp }}°C · {{ weather.text }}
           </span>
-        </button>
-      </div>
-    </section>
+        </div>
+      </header>
 
-    <!-- 校园直达 -->
-    <section class="card">
-      <h2 class="card-title">🏫 校园直达</h2>
-      <div class="links">
-        <button
-          v-for="link in campusLinks"
-          :key="link.name"
-          class="link-chip"
-          @click="openUrl(link.url)"
-        >
-          {{ link.name }}
-        </button>
-      </div>
-    </section>
+      <!-- 搜索 -->
+      <n-card class="card" :bordered="true" hoverable>
+        <div class="search-row">
+          <n-input
+            ref="inputRef"
+            v-model:value="keyword"
+            class="search-input"
+            size="large"
+            round
+            clearable
+            placeholder="输入内容，回车用当前引擎搜索"
+            @keyup.enter="searchWith(lastEngine)"
+          />
+          <n-button type="primary" size="large" round @click="searchWith(lastEngine)">
+            🔍 搜索
+          </n-button>
+        </div>
 
-    <footer class="footer">
-      <p>Copyright © 2023-2026 WangSyutung</p>
-      <p class="ver">天理导航 v1.4.0 · Vue 3</p>
-    </footer>
+        <div class="engines">
+          <n-button
+            v-for="engine in engines"
+            :key="engine.key"
+            class="engine"
+            :type="engine.key === lastEngine ? 'primary' : 'default'"
+            :secondary="engine.key !== lastEngine"
+            size="large"
+            :title="engine.name + '（点击选择为当前引擎 · 双击直接搜索）'"
+            @click="selectEngine(engine.key)"
+            @dblclick="searchWith(engine.key)"
+          >
+            <span class="engine-body">
+              <img v-if="engine.logo" class="engine-logo" :src="engine.logo" :alt="engine.name" />
+              <span v-else class="engine-emoji">{{ engine.emoji }}</span>
+              <span class="engine-name">{{ engine.name }}</span>
+            </span>
+          </n-button>
+        </div>
 
-    <!-- 轻量 Toast -->
-    <Transition name="toast">
-      <div v-if="toast" class="toast">{{ toast }}</div>
-    </Transition>
-  </div>
+        <p class="hint">
+          当前引擎：<b>{{ lastEngineName }}</b>
+          ｜单击切换 · 双击直搜 · 回车即搜 · 按 <kbd>/</kbd> 聚焦
+        </p>
+
+        <template v-if="history.length">
+          <n-divider class="history-divider" dashed>
+            <span class="card-title">🕘 搜索历史</span>
+          </n-divider>
+          <div class="history-head">
+            <div class="history-list">
+              <n-tag
+                v-for="(h, i) in history"
+                :key="i"
+                round
+                size="small"
+                class="history-chip"
+                :title="h.q + '（' + engineName(h.engine) + '）'"
+                @click="searchHistory(h)"
+              >
+                {{ h.q }}
+              </n-tag>
+            </div>
+            <n-button text type="primary" size="tiny" @click="clearHistory">清空</n-button>
+          </div>
+        </template>
+      </n-card>
+
+      <!-- 一键问 AI -->
+      <n-card class="card" hoverable :title="'🤖 一键问 AI'">
+        <template #header-extra>
+          <span class="card-desc">输入问题后直达提问界面（不支持携带问题的打开首页）</span>
+        </template>
+        <div class="ai-ask-row">
+          <n-button
+            v-for="ai in aiAsks"
+            :key="ai.key"
+            class="ai-chip"
+            round
+            size="large"
+            :title="ai.name"
+            @click="askAi(ai)"
+          >
+            <span class="ai-emoji">{{ ai.emoji }}</span>
+            <span class="ai-name">{{ ai.name }}</span>
+            <n-tag size="tiny" round :bordered="false" :type="ai.global ? 'warning' : 'success'">
+              {{ ai.global ? '梯子' : '直连' }}
+            </n-tag>
+          </n-button>
+        </div>
+      </n-card>
+
+      <!-- AI 工具导航 -->
+      <n-card class="card" hoverable :title="'🧭 AI 工具导航'">
+        <template #header-extra>
+          <span class="card-desc">主流 AI 工具直达</span>
+        </template>
+        <n-grid :x-gap="12" :y-gap="12" cols="1 s:2 m:3" item-responsive>
+          <n-gi v-for="tool in aiTools" :key="tool.name" span="1">
+            <n-button
+              class="ai-tool"
+              size="large"
+              block
+              :title="tool.desc"
+              @click="openUrl(tool.url)"
+            >
+              <span class="ai-tool-inner">
+                <span class="ai-tool-emoji">{{ tool.emoji }}</span>
+                <span class="ai-tool-body">
+                  <span class="ai-tool-name">
+                    {{ tool.name }}
+                    <n-tag size="tiny" round :bordered="false" :type="tool.global ? 'warning' : 'success'">
+                      {{ tool.global ? '梯子' : '直连' }}
+                    </n-tag>
+                  </span>
+                  <span class="ai-tool-desc">{{ tool.desc }}</span>
+                </span>
+              </span>
+            </n-button>
+          </n-gi>
+        </n-grid>
+      </n-card>
+
+      <!-- 校园直达 -->
+      <n-card class="card" hoverable :title="'🏫 校园直达'">
+        <div class="links">
+          <n-button
+            v-for="link in campusLinks"
+            :key="link.name"
+            round
+            secondary
+            type="primary"
+            @click="openUrl(link.url)"
+          >
+            {{ link.name }}
+          </n-button>
+        </div>
+      </n-card>
+
+      <footer class="footer">
+        <p>Copyright © 2023-2026 WangSyutung</p>
+        <p class="ver">天理导航 v1.5.0 · Vue 3 + Naive UI</p>
+      </footer>
+    </div>
+  </n-config-provider>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import {
+  NConfigProvider,
+  NCard,
+  NButton,
+  NInput,
+  NTag,
+  NGrid,
+  NGi,
+  NDivider,
+  NBackTop,
+  darkTheme,
+  createDiscreteApi
+} from 'naive-ui'
 
 const THEME_KEY = 'tut-navi-theme'
 const ENGINE_KEY = 'tut-navi-engine'
@@ -204,7 +251,7 @@ function askAi(ai) {
   if (q && ai.qUrl) {
     openUrl(ai.qUrl + encodeURIComponent(q))
   } else {
-    if (q) showToast(ai.name + '不支持带问题直达，已打开首页')
+    if (q) message.info(ai.name + '不支持带问题直达，已打开首页')
     openUrl(ai.home)
   }
 }
@@ -236,18 +283,39 @@ const campusLinks = [
   { name: '招生网', url: 'https://zsb.tjut.edu.cn/' }
 ]
 
-// ---------- 状态 ----------
-const keyword = ref('')
+// ---------- 主题 ----------
 const theme = ref('auto') // auto | light | dark
-const lastEngine = ref('bing')
-const history = ref([])
-const inputEl = ref(null)
-const toast = ref('')
-let toastTimer = null
-
-const lastEngineName = computed(
-  () => engines.find(e => e.key === lastEngine.value)?.name ?? '-'
+const systemDark = ref(
+  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
 )
+const isDark = computed(
+  () => theme.value === 'dark' || (theme.value === 'auto' && systemDark.value)
+)
+
+const themeOverrides = {
+  common: {
+    primaryColor: '#2f6bff',
+    primaryColorHover: '#5a86ff',
+    primaryColorPressed: '#2456d6',
+    primaryColorSuppl: '#5a86ff',
+    borderRadius: '10px'
+  }
+}
+
+// 明暗主题感知的独立 message API
+const { message } = createDiscreteApi(['message'], {
+  configProviderProps: computed(() => ({
+    theme: isDark.value ? darkTheme : null,
+    themeOverrides
+  }))
+})
+
+function applyTheme() {
+  const html = document.documentElement
+  if (theme.value === 'auto') html.removeAttribute('data-theme')
+  else html.setAttribute('data-theme', theme.value)
+}
+
 const themeIcon = computed(
   () => ({ auto: '🌗', light: '☀️', dark: '🌙' })[theme.value]
 )
@@ -260,19 +328,6 @@ const themeTitle = computed(
     })[theme.value]
 )
 
-function showToast(msg) {
-  toast.value = msg
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (toast.value = ''), 1600)
-}
-
-// ---------- 主题 ----------
-function applyTheme() {
-  const html = document.documentElement
-  if (theme.value === 'auto') html.removeAttribute('data-theme')
-  else html.setAttribute('data-theme', theme.value)
-}
-
 function cycleTheme() {
   const order = ['auto', 'light', 'dark']
   theme.value = order[(order.indexOf(theme.value) + 1) % order.length]
@@ -280,7 +335,17 @@ function cycleTheme() {
     localStorage.setItem(THEME_KEY, theme.value)
   } catch { /* ignore */ }
   applyTheme()
-  showToast({ auto: '跟随系统', light: '浅色模式', dark: '深色模式' }[theme.value])
+  message.success({ auto: '跟随系统', light: '浅色模式', dark: '深色模式' }[theme.value])
+}
+
+let mediaTimer = null
+function watchSystemTheme() {
+  if (typeof matchMedia !== 'function') return
+  const mql = matchMedia('(prefers-color-scheme: dark)')
+  const onChange = e => (systemDark.value = e.matches)
+  mql.addEventListener?.('change', onChange)
+  // Safari 老版本兜底
+  mediaTimer = setInterval(() => (systemDark.value = mql.matches), 60000)
 }
 
 // ---------- 时钟 ----------
@@ -322,6 +387,8 @@ async function loadWeather() {
 }
 
 // ---------- 历史 ----------
+const history = ref([])
+
 function loadHistory() {
   try {
     const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
@@ -342,7 +409,7 @@ function clearHistory() {
   try {
     localStorage.removeItem(HISTORY_KEY)
   } catch { /* ignore */ }
-  showToast('搜索历史已清空')
+  message.success('搜索历史已清空')
 }
 
 function engineName(key) {
@@ -355,6 +422,14 @@ function searchHistory(h) {
 }
 
 // ---------- 搜索 ----------
+const keyword = ref('')
+const lastEngine = ref('bing')
+const inputRef = ref(null)
+
+const lastEngineName = computed(
+  () => engines.find(e => e.key === lastEngine.value)?.name ?? '-'
+)
+
 function openUrl(url) {
   window.open(url, '_blank', 'noopener')
 }
@@ -364,13 +439,13 @@ function selectEngine(key) {
   try {
     localStorage.setItem(ENGINE_KEY, key)
   } catch { /* ignore */ }
-  showToast('当前引擎：' + engineName(key))
+  message.info('当前引擎：' + engineName(key))
 }
 
 function searchWith(engineKey) {
   const q = keyword.value.trim()
   if (!q) {
-    showToast('先输入要搜索的内容')
+    message.warning('先输入要搜索的内容')
     return
   }
   lastEngine.value = engineKey
@@ -383,9 +458,9 @@ function searchWith(engineKey) {
 
 // ---------- 快捷键 "/" 聚焦 ----------
 function onKeydown(e) {
-  if (e.key === '/' && document.activeElement !== inputEl.value) {
+  if (e.key === '/' && document.activeElement !== inputRef.value?.inputElRef) {
     e.preventDefault()
-    inputEl.value?.focus()
+    inputRef.value?.focus()
   }
 }
 
@@ -400,6 +475,7 @@ onMounted(() => {
   applyTheme()
   loadHistory()
   loadWeather()
+  watchSystemTheme()
   clockTimer = setInterval(() => (now.value = new Date()), 30000)
   window.addEventListener('keydown', onKeydown)
 })
@@ -464,18 +540,7 @@ onUnmounted(() => {
   z-index: 99;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.25s ease, border-color 0.25s ease;
-}
-.theme-icon {
   font-size: 20px;
-  line-height: 1;
 }
 
 /* ---------- 头部 ---------- */
@@ -527,27 +592,8 @@ onUnmounted(() => {
 
 /* ---------- 卡片 ---------- */
 .card {
-  background: var(--card);
-  border: 1px solid var(--border);
   border-radius: 20px;
-  box-shadow: var(--shadow);
-  padding: 22px;
   margin-bottom: 18px;
-  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
-}
-.card:hover {
-  transform: translateY(-1px);
-}
-.card-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
-.card-desc {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 12px;
 }
 
 /* ---------- 搜索 ---------- */
@@ -555,38 +601,9 @@ onUnmounted(() => {
   display: flex;
   gap: 10px;
 }
-.input {
+.search-input {
   flex: 1;
   min-width: 0;
-  height: 52px;
-  padding: 0 18px;
-  font-size: 17px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: 26px;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
-.search-btn {
-  height: 52px;
-  padding: 0 22px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), #7a5cff);
-  border: none;
-  border-radius: 26px;
-  white-space: nowrap;
-  transition: transform 0.15s ease, filter 0.15s ease;
-}
-.search-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
 }
 .engines {
   display: flex;
@@ -598,26 +615,15 @@ onUnmounted(() => {
 .engine {
   width: 96px;
   height: 62px;
-  padding: 8px;
+  padding: 0;
+}
+.engine-body {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
   line-height: 1.2;
-  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.engine:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-  box-shadow: 0 6px 16px var(--accent-soft);
-}
-.engine.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 .engine-logo {
   width: 24px;
@@ -630,7 +636,6 @@ onUnmounted(() => {
 }
 .engine-name {
   font-size: 12px;
-  color: var(--text);
 }
 .hint {
   margin-top: 14px;
@@ -653,48 +658,32 @@ kbd {
 }
 
 /* ---------- 搜索历史 ---------- */
-.history {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--border);
+.history-divider {
+  margin: 16px 0 12px;
+}
+.history-divider .card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
 }
 .history-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 10px;
-}
-.link-clear {
-  font-size: 12px;
-  color: var(--muted);
-  background: none;
-  border: none;
-  text-decoration: underline;
-}
-.link-clear:hover {
-  color: var(--accent);
+  gap: 12px;
 }
 .history-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  flex: 1;
 }
 .history-chip {
   max-width: 220px;
-  padding: 6px 14px;
-  font-size: 12px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 999px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: border-color 0.15s ease, color 0.15s ease;
-}
-.history-chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  cursor: pointer;
 }
 
 /* ---------- 一键问 AI ---------- */
@@ -704,21 +693,7 @@ kbd {
   gap: 10px;
 }
 .ai-chip {
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  padding: 10px 16px;
-  font-size: 14px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
-  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.ai-chip:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-  box-shadow: 0 6px 16px var(--accent-soft);
 }
 .ai-emoji {
   font-size: 16px;
@@ -727,51 +702,23 @@ kbd {
 .ai-name {
   font-weight: 600;
 }
-
-/* ---------- 直连 / 梯子 标签 ---------- */
-.tag {
-  padding: 1px 8px;
-  font-size: 10px;
-  font-weight: 600;
-  border-radius: 999px;
-  line-height: 1.6;
-}
-.tag.ok {
-  color: #0a8f5b;
-  background: rgba(16, 185, 129, 0.12);
-}
-.tag.warn {
-  color: #c26a00;
-  background: rgba(245, 158, 11, 0.14);
+.card-desc {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* ---------- AI 工具导航 ---------- */
-.ai-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-top: 14px;
-}
-@media screen and (min-width: 640px) {
-  .ai-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
 .ai-tool {
+  height: auto;
+  padding: 12px;
+  white-space: normal;
+}
+.ai-tool-inner {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 14px;
+  width: 100%;
   text-align: left;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: 16px;
-  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.ai-tool:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: 0 10px 24px var(--accent-soft);
 }
 .ai-tool-emoji {
   font-size: 24px;
@@ -782,6 +729,7 @@ kbd {
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  flex: 1;
 }
 .ai-tool-name {
   display: flex;
@@ -789,7 +737,6 @@ kbd {
   gap: 6px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--text);
 }
 .ai-tool-desc {
   font-size: 11px;
@@ -804,20 +751,6 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-}
-.link-chip {
-  padding: 10px 18px;
-  font-size: 14px;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid transparent;
-  border-radius: 999px;
-  line-height: 1.4;
-  transition: transform 0.15s ease, opacity 0.15s ease;
-}
-.link-chip:hover {
-  transform: translateY(-1px);
-  opacity: 0.85;
 }
 
 /* ---------- 页脚 ---------- */
@@ -834,31 +767,6 @@ kbd {
   opacity: 0.8;
 }
 
-/* ---------- Toast ---------- */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 48px;
-  transform: translateX(-50%);
-  padding: 10px 20px;
-  font-size: 13px;
-  color: var(--text);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  box-shadow: var(--shadow);
-  z-index: 100;
-}
-.toast-enter-active,
-.toast-leave-active {
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-.toast-enter-from,
-.toast-leave-to {
-  opacity: 0;
-  transform: translateX(-50%) translateY(8px);
-}
-
 /* ---------- 移动端 ---------- */
 @media screen and (max-width: 480px) {
   #app {
@@ -873,12 +781,6 @@ kbd {
   }
   .engine {
     width: 88px;
-  }
-  .search-btn {
-    padding: 0 16px;
-  }
-  .ai-grid {
-    grid-template-columns: 1fr;
   }
 }
 </style>

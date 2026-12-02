@@ -2,7 +2,7 @@
 
 > 天津理工大学学生的搜索与校园入口 —— 多引擎搜索 + 校园常用站点直达，浅色 / 深色双主题。
 
-基于 **Vue 3 + Vite** 开发的单页应用。
+基于 **Vue 3 + Vite + Naive UI** 开发的单页应用。
 
 **🌐 在线使用：[https://truewangsyutung.github.io/TUTer-Navi/](https://truewangsyutung.github.io/TUTer-Navi/)**
 
@@ -36,16 +36,18 @@ npm run preview # 本地预览构建产物
 ```
 ├── index.html          # Vite 入口 HTML（标题 / favicon / meta）
 ├── src/
-│   ├── App.vue         # 主页面（全部功能在此）
+│   ├── App.vue         # 主页面（Naive UI 组件驱动）
 │   ├── main.js         # 应用入口
 │   └── style.css       # 主题变量与全局样式
 ├── public/static/      # Logo、引擎图标、字体（原样拷贝）
+├── .github/workflows/  # Pages 自动发布
 ├── vite.config.js      # Vite 配置
 └── package.json
 ```
 
 ## 📌 版本
 
+- **v1.5.0** — 引入 Naive UI 组件库重构（明暗主题打通、新增回到顶部），界面与交互保持 v1.4.0 设计
 - **v1.4.0** — 界面改版（极光背景/渐变标题/玻璃拟态）、一键问 AI、AI 工具导航
 - **v1.3.0** — 引擎切换交互重构（选中/双击直搜/搜索按钮/`/` 快捷键）、新增 4 个引擎、搜索历史、时钟与天气、招生网入口
 - **v1.2.0** — 从 uni-app 迁移至 Vue 3 + Vite；深色模式、校园直达、回车搜索
